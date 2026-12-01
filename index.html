@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大河滔滔 · 1948 豫东—淮海兵棋推演</title>
+<link rel="stylesheet" href="styles.css?v=1.4.0-202612012137">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal">兵棋</div>
+      <div class="brand-text">
+        <h1>大河滔滔</h1>
+        <p>1948 豫东战役 · 淮海战役　兵棋推演</p>
+        <span class="build-tag" id="buildTag" title="若此处一直显示“脚本未加载”，说明浏览器用了旧缓存，请按 Ctrl+F5 强制刷新">v1.4.0 · 2026-12-01 21:37 · 脚本未加载</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select id="scenarioSel" title="选择剧本">
+        <option value="huaihai">淮海战役 1948.11.6—1949.1.10</option>
+        <option value="yudong">豫东战役 1948.6.17—7.6</option>
+      </select>
+      <select id="sideSel" title="对局模式">
+        <option value="PLA">玩家执解放军 · AI 执国军</option>
+        <option value="NRA">玩家执国军 · AI 执解放军</option>
+        <option value="both">AI 互打 · 双方均由电脑</option>
+        <option value="none">双人同机 · 关闭 AI</option>
+      </select>
+      <button id="btnSound" class="ghost" title="音效开关">音效 开</button>
+      <button id="btnRules" class="ghost">规则手册</button>
+      <button id="btnNew" class="ghost">重开本局</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-wrap">
+      <div class="map-viewport" id="mapViewport">
+        <div class="map-stage" id="mapStage">
+          <svg id="mapSvg" viewBox="0 0 1120 700" preserveAspectRatio="xMidYMid meet"></svg>
+          <svg id="fxSvg" class="fx-layer" viewBox="0 0 1120 700" preserveAspectRatio="none"></svg>
+          <div class="counter-layer" id="counterLayer"></div>
+          <div class="fx-text-layer" id="fxText"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+      </div>
+      <div class="map-caption">
+        <span id="capScenario">淮海战役</span>
+        <span>每格约 7 公里</span>
+        <span id="capTurn">第 1 回合</span>
+      </div>
+      <div class="turn-banner" id="turnBanner">
+        <span class="tb-turn" id="tbTurn">第 1 回合</span>
+        <span class="tb-side" id="tbSide">解放军行动</span>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card status">
+        <div class="status-head">
+          <div>
+            <div class="k">当前行动</div>
+            <div class="v" id="statSide">解放军</div>
+          </div>
+          <div class="round">
+            <div class="k">回合</div>
+            <div class="v"><span id="statTurn">1</span><i>/<span id="statMaxTurn">16</span></i></div>
+          </div>
+        </div>
+        <div class="vpbar">
+          <div class="vp pla"><span class="dot"></span>解放军 <b id="vpPla">0</b></div>
+          <div class="vp nra"><span class="dot"></span>国军 <b id="vpNra">0</b></div>
+        </div>
+        <div class="force" id="statForce">兵力统计载入中…</div>
+      </div>
+
+      <div class="card strength">
+        <div class="strength-head">
+          <span class="k">阵营强度</span>
+          <button id="btnModReset" class="mini">重置</button>
+        </div>
+        <div class="modrow">
+          <span class="modlabel pla">解放军</span>
+          <input type="range" id="modPLA" min="-30" max="30" step="5" value="0">
+          <b class="modval" id="modValPLA">0%</b>
+        </div>
+        <div class="modrow">
+          <span class="modlabel nra">国军</span>
+          <input type="range" id="modNRA" min="-30" max="30" step="5" value="0">
+          <b class="modval" id="modValNRA">0%</b>
+        </div>
+        <div class="modtip">调整双方交战战力（−30% ~ +30%），AI 同样适用</div>
+      </div>
+
+      <div class="card unit-card" id="unitCard">
+        <div class="empty" id="unitEmpty">点选棋盘上的算子查看详情</div>
+        <div class="unit-body" id="unitBody" hidden>
+          <div class="unit-head">
+            <span class="uc-side" id="ucSide">解放军</span>
+            <span class="uc-type" id="ucType">步兵</span>
+          </div>
+          <h3 id="ucName">华野第1纵队</h3>
+          <div class="unit-meta" id="ucMeta">司令 叶飞 · 位置 开封东</div>
+          <div class="stats">
+            <div class="stat"><span>战力</span><b id="ucStr">7</b></div>
+            <div class="stat"><span>移动</span><b id="ucMa">5</b></div>
+            <div class="stat"><span>地形</span><b id="ucTerr">平原</b></div>
+            <div class="stat"><span>补给</span><b id="ucSupply">通</b></div>
+          </div>
+          <div class="unit-flags" id="ucFlags"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnEndTurn" class="primary">结束回合</button>
+        <button id="btnNextUnit">下一个可动单位</button>
+      </div>
+
+      <div class="card log-card">
+        <div class="log-head"><h3>战报</h3><button id="btnClearLog" class="mini">清空</button></div>
+        <div class="log-list" id="logList"></div>
+      </div>
+
+      <div class="card legend">
+        <div class="lg"><span class="sw pla-sw"></span>解放军</div>
+        <div class="lg"><span class="sw nra-sw"></span>国军</div>
+        <div class="lg"><span class="sw city-sw"></span>城市 / 城镇</div>
+        <div class="lg"><span class="sw rail-sw"></span>铁路 · 干支线</div>
+        <div class="lg"><span class="sw road-sw"></span>公路</div>
+        <div class="lg"><span class="sw dirt-sw"></span>土路</div>
+        <div class="lg"><span class="sw river-sw"></span>黄河 · 涡河</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ===================== 规则手册 ===================== -->
+<div class="modal" id="modalRules" hidden>
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h2>《大河滔滔》规则手册</h2>
+      <button class="close" data-close="modalRules">×</button>
+    </div>
+    <div class="tabs" id="ruleTabs">
+      <button class="tab active" data-tab="bg">题材背景</button>
+      <button class="tab" data-tab="map">地图棋盘</button>
+      <button class="tab" data-tab="pieces">棋子构成</button>
+      <button class="tab" data-tab="rules">核心规则</button>
+      <button class="tab" data-tab="flow">对战流程</button>
+      <button class="tab" data-tab="crt">战斗结果表</button>
+      <button class="tab" data-tab="demo">示例与调节</button>
+    </div>
+    <div class="tab-panels">
+      <section class="panel active" data-panel="bg">
+        <h3>大河滔滔 · 1948</h3>
+        <p class="lead">"大河"即黄河。1947 年黄河归故，滔滔黄水把中原战场重新切成两半。同年夏，华东野战军主力分路挺进中原，与中原野战军、太岳兵团成"品"字形展开，战略决战的序幕就此拉开。</p>
+        <h4>豫东战役（1948.6.17—7.6）</h4>
+        <p>华野代司令员粟裕指挥陈唐兵团（3纵、8纵）奔袭开封，6 月 22 日攻克这座中原省会，迫使国军分兵来援。华野随即放弃开封，以 1、4、6 纵及两广纵队在睢县、杞县之间合围区寿年兵团，黄百韬、邱清泉两兵团东西对进增援，被阻于帝丘店、铁佛寺一线。此役解放军歼敌 9 万余人，是"攻其必救、调敌打援"的经典战例。</p>
+        <h4>淮海战役（1948.11.6—1949.1.10）</h4>
+        <p>战役在东起海州、西至商丘、北起临城、南达淮河的广大地区展开，以徐州为中心。华野、中野先围黄百韬第 7 兵团于碾庄，再围黄维第 12 兵团于双堆集，最后将杜聿明集团困于陈官庄，先后歼敌 55 万余人。国军"五大主力"中的第 5 军、第 18 军均覆灭于此，长江以北大局遂定。</p>
+        <h4>关于本作</h4>
+        <ul class="clean">
+          <li><b>原型</b>：千伏工作室「迷你战争」系列第 6 作《大河滔滔》（Mini War 06），2 人／可单人，30—60 分钟，入门级桌面兵棋。</li>
+          <li><b>本程序</b>：依据公开资料对该作进行的数字化复刻与推演实现，棋盘、算子、规则均按「迷你战争」式简化兵棋体系重建，用于学习与娱乐。</li>
+        </ul>
+      </section>
+
+      <section class="panel" data-panel="map">
+        <h3>地图与棋盘</h3>
+        <p class="lead">六角格（pointy-top，奇数行右移半格），<b>21 列 × 15 行＝315 格</b>；一格约 7 公里。淮海剧本每回合 4 天、共 16 回合；豫东剧本每回合 1 天、共 12 回合，所有算子<b>机动 +1</b>，以体现运动战节奏。</p>
+        <h4>一、地形与移动消耗</h4>
+        <table class="tbl">
+          <thead><tr><th>地形</th><th>移动消耗</th><th>防御修正</th><th>堆叠上限</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>平原</td><td>1</td><td>0</td><td>2</td><td>黄淮大平原，无遮无拦</td></tr>
+            <tr><td>城镇</td><td>1</td><td>守方 −1 列</td><td>2</td><td>县城、集镇</td></tr>
+            <tr><td>城市</td><td>2</td><td>守方 −2 列</td><td>3</td><td>开封、商丘、徐州、宿县、蚌埠</td></tr>
+            <tr><td>河流</td><td>2</td><td>守方 −1 列</td><td>2</td><td>黄河、贾鲁河、涡河、浍河、颍河</td></tr>
+            <tr><td>丘陵</td><td>2</td><td>守方 −1 列</td><td>2</td><td>芒砀山、徐州外围</td></tr>
+            <tr><td>沼泽</td><td>3</td><td>守方 −1 列</td><td>2</td><td>低洼水网，行动迟缓</td></tr>
+          </tbody>
+        </table>
+        <p class="note">移动力不足时不能进入该格；进入后剩余移动力保留，可继续前进。地形修正只作用于<b>守方</b>，攻方不因目标地形获得加成。</p>
+        <h4>二、交通线</h4>
+        <table class="tbl">
+          <thead><tr><th>线路</th><th>消耗</th><th>条件</th><th>示例</th></tr></thead>
+          <tbody>
+            <tr><td>铁路</td><td>0.5／格</td><td>起点与终点格均在铁路上（连续）</td><td>移动力 5 可沿铁路走 10 格</td></tr>
+            <tr><td>铁路（机械化）</td><td>0.5／格</td><td>机械化单位进入任意铁路格即按 0.5 计</td><td>第 5 军沿津浦线快速转用</td></tr>
+            <tr><td>公路</td><td>0.75／格</td><td>起点与终点格均在公路上（连续）</td><td>移动力 5 可走 6 格公路，剩 0.5</td></tr>
+            <tr><td>土路</td><td>1／格</td><td>无额外加成，仅标示走向</td><td>乡间道路不改变地形消耗</td></tr>
+          </tbody>
+        </table>
+        <p class="note">铁路与公路加成<b>不叠加</b>：同一格两者都有时取更低的 0.5，再与地形消耗取最小值；离开交通线后按地形正常计算。</p>
+        <h4>三、控制与胜利点（VP）</h4>
+        <p><b>控制权易手规则（本作实现）</b>：开局所有地点均属国军；任一算子<b>进入</b>某地点格时，该地点立即转为该方控制，直到对方算子再次进入。算子离开不会自动丢弃控制权。</p>
+        <p><b>VP 构成</b>：只有<b>战略要地</b>计分（地图上标有金色分值），国军开局握有这些要地；每处按其分值计，另加歼敌分：<b>豫东每歼灭 1 个敌军单位 +3 VP，淮海 +4 VP</b>（淮海以歼灭战为主）。淮海要地共 17 分（徐州 6、开封 3、商丘/碾庄/双堆集/陈官庄各 2）；豫东要地共 19 分（开封 5、商丘/龙王店/帝丘店/杞县/睢县各 2、民权/宁陵/铁佛寺/陈小楼各 1）。其余乡镇不计 VP，只影响控制与机动。</p>
+        <h4>四、地理要素（1948 年实际线路）</h4>
+        <ul class="clean">
+          <li><b>陇海铁路</b>：开封—兰封—民权—商丘—砀山—黄口—徐州，东西大动脉。</li>
+          <li><b>津浦铁路</b>：徐州—夹沟—宿县—固镇—蚌埠，南北大动脉。</li>
+          <li><b>徐贾支线</b>：徐州—贾汪，贾汪煤运支线。</li>
+          <li><b>公路</b>：开商（开封—杞县—睢县—商丘）、杞睢、杞太、商徐、商亳、徐蚌、商夏永、萧永。其中<b>杞睢、杞太</b>是睢杞之战的主要横向通道，华野十纵即依托这两条公路阻击邱清泉兵团。</li>
+          <li><b>黄河</b>：地图北缘天然分界；<b>贾鲁河、涡河、浍河、颍河</b>斜贯分割战场。</li>
+        </ul>
+        <p class="note">编成与线路依据见剧本简报末尾“史料依据”。旧版中的汴杞、商亳、徐灵、宿永、蚌临等铁路支线于史无据，已删除；公路坐标也已按实际城镇重新对齐。</p>
+      </section>
+
+      <section class="panel" data-panel="pieces">
+        <h3>棋子构成</h3>
+        <p class="lead">算子为「军／整编师」级，一枚代表一个军级单位；战力 2—8，移动力 3—7。</p>
+        <h4>算子读法</h4>
+        <ul class="clean">
+          <li><b>左上</b>：战力。每次损失 −1，归零即被歼灭。</li>
+          <li><b>右下</b>：移动力。每回合的移动预算，断补时 −1。</li>
+          <li><b>中部</b>：番号简称；底部小字「解／国」为阵营。</li>
+          <li><b>左上角 ⚠</b>：断补标记，影响战力、机动与攻击。</li>
+        </ul>
+        <h4>兵种</h4>
+        <table class="tbl">
+          <thead><tr><th>兵种</th><th>代表</th><th>移动</th><th>特性</th></tr></thead>
+          <tbody>
+            <tr><td>步兵</td><td>华野各纵队、国军各军</td><td>4—5</td><td>主体兵力，无额外修正</td></tr>
+            <tr><td>机械化</td><td>第 5 军、第 18 军、快速纵队</td><td>6</td><td>进入任意铁路格即按 0.5／格</td></tr>
+            <tr><td>炮兵</td><td>华野特种兵纵队、特纵重炮团</td><td>3</td><td>相邻支援任意一次攻击 <b>+1 列</b>，自身也可参战</td></tr>
+            <tr><td>守备</td><td>徐州守备、交警总队</td><td>3</td><td>战力低，适合据城固守</td></tr>
+          </tbody>
+        </table>
+        <h4>堆叠</h4>
+        <p>每格最多 2 枚；城市格最多 3 枚。同格算子作为整体共同防御，攻方所有相邻且未攻击的单位一并参战。超过上限的格子不能进入。</p>
+        <h4>本局编成</h4>
+        <p>开局简报中双方可分别选择「标准／重兵／轻装」：重兵增援 2 枚、战力 +10%、机动 −1；轻装增援 1 枚、战力 −15%、机动 +1。右侧「阵营强度」滑杆可再按百分比修正交战战力（−30%～+30%），两者叠加。</p>
+        <h4>解放军（华野 · 中野）</h4>
+        <div class="roster" id="rosterPla"></div>
+        <h4>国军（徐州剿总）</h4>
+        <div class="roster" id="rosterNra"></div>
+      </section>
+
+      <section class="panel" data-panel="rules">
+        <h3>核心规则（逐条）</h3>
+        <p class="lead">按“行动权 → 移动 → 控制区 → 战斗 → 战果 → 补给 → 胜负”展开，数值与程序实现一致。</p>
+        <h4>1. 行动权与回合</h4>
+        <ul class="clean">
+          <li>一回合分解放军、国军两个行动阶段；各阶段开始时重置该方全部算子的“已移动／已攻击”标记。</li>
+          <li>每枚算子每阶段可<b>移动一次 + 攻击一次</b>：可先移动后攻击，也可先攻击后移动；不能攻击两次。</li>
+          <li>“已攻击”的单位不能再主动发起攻击，但仍可作为守方参战。</li>
+        </ul>
+        <h4>2. 移动</h4>
+        <ul class="clean">
+          <li>移动预算＝算子移动力（断补 −1，最低 1）。逐格扣除地形消耗，剩余点数可继续移动。</li>
+          <li>不能进入敌军占据的格子；可穿越敌军 ZOC，但每进入一格额外 +1 移动力。</li>
+          <li>堆叠：普通格 2 枚、城市格 3 枚；目标格已满则不能进入。</li>
+          <li>铁路连续 0.5／格；公路连续 0.75／格；机械化进入铁路格即 0.5；土路无加成。</li>
+        </ul>
+        <p class="note">示例：移动力 5 的步兵走“平原 1 → 公路 0.75 → 城镇 1”共 2.75，剩余 2.25，还能再走 2 格平原；若其中 2 格处于敌方 ZOC，则再额外消耗 2 点。</p>
+        <h4>3. 控制区（ZOC）</h4>
+        <ul class="clean">
+          <li>每个算子对相邻 6 格形成 ZOC；ZOC 不再强制停止移动，而是<b>每进入一格额外 +1 移动消耗</b>，因此可以付出代价迂回、穿插、绕过正面。</li>
+          <li>补给线仍会被敌方 ZOC 切断（己方算子占据的格子可通行），所以切断补给依然有效。</li>
+          <li>被迫后退不受 ZOC 限制，只要求目标格无敌军且有堆叠空间。</li>
+        </ul>
+        <h4>4. 战斗发起与战力比</h4>
+        <ul class="clean">
+          <li>攻方算子须与目标格相邻，且本阶段尚未攻击。</li>
+          <li>目标格相邻的<b>所有</b>未攻击己方单位自动参战（包括本回合已移动的），战力相加。</li>
+          <li>战力比＝攻方总战力 ÷ 守方总战力，落到 8 列之一：<b>1:2、1:1、3:2、2:1、3:1、4:1、5:1、6:1</b>；不足 1:2 按 1:2，超过 6:1 按 6:1。</li>
+          <li>攻守战力都会乘以阵营强度系数（编成 + 滑杆），四舍五入到 0.1。</li>
+        </ul>
+        <h4>5. 战斗修正（每项 ±1 列）</h4>
+        <table class="tbl">
+          <thead><tr><th>情况</th><th>列修正</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>目标为城市</td><td>−2</td><td>徐州、开封等</td></tr>
+            <tr><td>目标为城镇／河流／丘陵／沼泽</td><td>−1</td><td>只取一项，不重复叠加</td></tr>
+            <tr><td>炮兵相邻支援</td><td>+1</td><td>任意相邻炮兵，含正在参战的炮兵</td></tr>
+            <tr><td>守军被围</td><td>+1</td><td>目标格六邻全部由攻方占据或被攻方 ZOC 覆盖</td></tr>
+            <tr><td>攻方断补</td><td>−1</td><td>任一参战单位断补即计</td></tr>
+            <tr><td>守方断补</td><td>+1</td><td>任一守军断补即计</td></tr>
+          </tbody>
+        </table>
+        <p class="note">示例：3 纵(6) + 4 纵(7) + 特纵(5) 攻击城镇内 25 军(6)：战力比 18:6＝3:1；城镇 −1 得 2:1；炮兵 +1 回到 3:1。</p>
+        <h4>6. 掷骰与战果</h4>
+        <p>掷 1 枚六面骰（1—6），以“修正后的列 + 骰点”查战斗结果表：</p>
+        <ul class="clean">
+          <li><b>A#</b>：攻方损失 # 点战力。</li>
+          <li><b>D#</b>：守方损失 # 点战力。</li>
+          <li><b>EX</b>：双方各损失 1 点，攻方后退 1 格。</li>
+          <li><b>R</b>：守方后退 1 格；若守军被围无退路，改判守方再损失 1 点。</li>
+          <li><b>NE</b>：对峙，无损失。</li>
+        </ul>
+        <p>损失由该方自行分配，本作按<b>战力最高者优先</b>扣减；战力归零即被歼灭，被歼灭单位给对手 +3 VP（淮海 +4 VP）。</p>
+        <p><b>突破推进</b>：若结果为 <b>D</b> 且守军全部被歼，或 <b>R</b> 迫使守军退走，目标格空出时，参战攻方中战力最高者<b>免费进入该格</b>（不消耗移动力）。这让胜利能转化为纵深穿插，而不是原地对磨。</p>
+        <h4>7. 后退</h4>
+        <p>后退目标须为相邻、无敌军、且未超堆叠上限的格子；多个可选时优先选择<b>敌方相邻单位更少、且离战斗格更远</b>的格子。全无退路则额外损失 1 点战力。</p>
+        <h4>8. 补给</h4>
+        <ul class="clean">
+          <li>从己方补给源出发，经未被敌军占据、且不在敌方 ZOC 内的格子（己方占据的格子例外），<b>10 格以内</b>为通补。</li>
+          <li>淮海补给源：解放军为地图西缘 5 处；国军为徐州、蚌埠、商丘（失守即失效）。</li>
+          <li>豫东补给源：解放军为西缘 9 处；国军为开封、商丘、徐州、蚌埠及陇海线中段两处。</li>
+          <li><b>控制的战略要地同时作为该方的就地补给点</b>（双方通用），因此夺取要地也能向前延伸补给线。</li>
+          <li>断补效果：回合结束战力 −1（最低 1）；下回合移动力 −1；攻击 −1 列；算子左上出现 ⚠。</li>
+          <li>补给在回合开始、行动方切换、回合结束时各重算一次；恢复通补不会自动补回已损失战力。</li>
+        </ul>
+        <h4>9. 增援与事件</h4>
+        <ul class="clean">
+          <li>淮海：第 2 回合第三绥靖区 59、77 军起义撤出（不计歼灭）；第 4 回合第 12 兵团（18、10、14、85 军）自南缘入场。</li>
+          <li>豫东：第 3、6 回合仅为战报提示，相关部队开局已在图上。</li>
+          <li>增援入场格若已满，自动改到相邻可容纳的空格。</li>
+        </ul>
+        <h4>10. 胜负</h4>
+        <ul class="clean">
+          <li><b>淮海</b>：回合结束时若解放军控制徐州且已歼灭 ≥5 个国军单位，立即决定性胜利；否则 16 回合后比 VP，高者胜，平局国军胜。</li>
+          <li><b>豫东</b>：回合结束时若解放军控制开封且 72 师、75 师、新 21 旅均被歼灭，立即大胜；否则 12 回合后比 VP。</li>
+          <li>胜负只在<b>回合结束结算时</b>判定；当回合中途占领不会立即结束。</li>
+        </ul>
+        <p class="note">双方 VP＝所控战略要地分值之和 ＋ 歼敌数×歼敌分值（豫东 3／淮海 4）。夺下一处要地，等于同时从对方总分中扣走该分值。示例：豫东夺开封（6）并歼敌 3 个（9），即便国军仍守其余要地（13），也是 15:13 的净胜；反之只夺空城、不歼敌则难以取胜。平局按守方国军胜。</p>
+      </section>
+
+      <section class="panel" data-panel="flow">
+        <h3>完整对战流程</h3>
+        <p class="lead">一回合＝解放军行动 → 国军行动 → 回合结束结算；重复至剧本回合数用尽或提前达成胜利条件。</p>
+        <ol class="flow">
+          <li><b>回合开始</b>
+            <ul>
+              <li>写入回合数（首回合为第 1 回合）。</li>
+              <li>触发本回合剧本事件（起义、增援提示）。</li>
+              <li>把到达入场回合的待入场算子放到指定格；若已满则移到相邻空格。</li>
+              <li>重置解放军行动标记，重算双方补给。</li>
+            </ul>
+          </li>
+          <li><b>解放军行动</b>（玩家或 AI）
+            <ul>
+              <li>移动：点选算子，绿色高亮为可到达格；逐格推进并消耗移动力，进入敌方 ZOC 即停。</li>
+              <li>攻击：点选己方算子后点击相邻敌军格，相邻未攻击友军自动参战；结算面板显示战力比、修正、骰点与损失。</li>
+              <li>玩家结算需手动「确认」；AI 结算展示 3 秒后自动继续。</li>
+              <li>全部单位行动完（或提前）点「结束回合」。</li>
+            </ul>
+          </li>
+          <li><b>国军行动</b>：流程同上，重置国军行动标记并重算其补给；AI 模式由电脑执行。</li>
+          <li><b>回合结束</b>
+            <ul>
+              <li>重算双方补给，断补单位战力 −1（最低 1）。</li>
+              <li>更新城市控制与 VP。</li>
+              <li>判定提前胜利条件；未达成则回合数 +1。</li>
+              <li>超过剧本回合数 → 按 VP 判定，平局国军胜。</li>
+            </ul>
+          </li>
+        </ol>
+        <h4>操作提示</h4>
+        <ul class="clean">
+          <li>空格键＝结束当前行动方回合；Esc＝关闭弹窗。</li>
+          <li>「下一个可动单位」在未行动单位间循环。</li>
+          <li>顶部下拉切换对局模式（含 AI 互打）；右侧可调强度、选择编成。</li>
+        </ul>
+        <h4>AI 行为</h4>
+        <p>AI 每阶段按“就地攻击 → 炮兵跟进 → 主力推进 → 推进后再攻”执行，并以机动战为目标：优先扑向高价值要地、敌军补给枢纽与断补的弱旅；对同一目标的友军过多时会自动分流，避免全军挤在一格；机械化部队敢于绕过正面穿插；国军只在关键要地失守或受威胁时出动附近 12 格内的部队，而非全军死守。加上穿越 ZOC 的摩擦成本与“突破推进”，战斗胜利会转化为纵深穿插而非原地对磨。每局还有 0.85—1.15 的进攻倾向与随机扰动。</p>
+        <h4>胜负判定</h4>
+        <ul class="clean">
+          <li><b>淮海</b>：解放军占领徐州并歼灭 5 个以上国军军级单位 → 决定性胜利；否则 16 回合后比 VP，VP 高者胜（平局国军胜）。</li>
+          <li><b>豫东</b>：解放军 12 回合内攻克开封并歼灭区寿年兵团（第 72、75 师及新 21 旅）→ 胜利；否则比 VP。</li>
+        </ul>
+      </section>
+
+      <section class="panel" data-panel="crt">
+        <h3>战斗结果表（CRT）</h3>
+        <p class="lead">横轴＝修正后的战力比（1:2 … 6:1），纵轴＝骰点（1—6）。交叉格即战果。</p>
+        <div class="crt-wrap" id="crtWrap"></div>
+        <h4>查表步骤</h4>
+        <ol class="flow">
+          <li>算战力比并选列（不足 1:2 按 1:2，超过 6:1 按 6:1）。</li>
+          <li>叠加地形、炮兵、被围、断补等列修正，结果限制在 8 列内。</li>
+          <li>掷 1d6，按“骰点行 × 修正后列”取结果。</li>
+        </ol>
+        <h4>读表示例</h4>
+        <p class="note">攻方 18、守方 6 → 3:1（第 5 列）；目标为城镇 −1 → 2:1（第 4 列）；炮兵 +1 回到 3:1；骰点 5 → 第 5 行 3:1 列 = <b>R</b>，守方后退 1 格。</p>
+        <h4>结果含义</h4>
+        <ul class="clean">
+          <li><b>A2 / A1</b>：攻方损失 2 / 1 点战力。</li>
+          <li><b>D1 / D2 / D3</b>：守方损失 1 / 2 / 3 点战力。</li>
+          <li><b>EX</b>：双方各损 1，攻方后退。</li>
+          <li><b>R</b>：守方后退；被围则改为守方再损 1。</li>
+          <li><b>NE</b>：无损失，战斗结束。</li>
+        </ul>
+        <p class="note">A=攻击方损失　D=防守方损失　EX=双方各损 1 并攻方后退　R=守方后退。</p>
+      </section>
+
+      <section class="panel" data-panel="demo">
+        <h3>示例与调节</h3>
+        <h4>例 1：移动预算</h4>
+        <p>华野 1 纵移动力 5。从平原出发：平原 1（余 4）→ 公路 0.75（余 3.25）→ 公路 0.75（余 2.5）→ 城镇 1（余 1.5）→ 平原 1（余 0.5），共走 5 格。若全程沿铁路，则 0.5／格，可走 10 格。</p>
+        <h4>例 2：交战结算</h4>
+        <p>3 纵(6)、4 纵(7)、特纵(5) 三枚相邻，攻击城镇内 25 军(6)。攻方 18、守方 6 → 3:1；城镇 −1 → 2:1；特纵 +1 → 3:1。骰点 4 查表得 <b>D1</b>，25 军 6→5。若降到 0，则被歼灭，对手 +3 VP。</p>
+        <h4>例 3：被围</h4>
+        <p>守军格六邻全部被攻方占据或被攻方 ZOC 覆盖，列修正 +1；此时若掷出 R，因无退路改判守方再损失 1 点。</p>
+        <h4>例 4：断补</h4>
+        <p>某军距最近补给源 11 格（或补给线被敌 ZOC 截断）→ 断补。回合结束战力 −1（如 5→4）；下回合移动力 5→4、攻击 −1 列；算子左上显示 ⚠。恢复通补后属性恢复，但已损失的战力不会补回。</p>
+        <h4>例 5：强度与编成叠加</h4>
+        <p>选择“重兵强攻”（战力 +10%）并把解放军滑杆调到 +10%，攻方系数为 1.10×1.10＝1.21，10 点战力按 12.1 计算；若国军设为 −20%，守方按 0.8 计算。</p>
+        <h4>调节项一览</h4>
+        <table class="tbl">
+          <thead><tr><th>调节</th><th>范围</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td>兵力编成</td><td>标准／重兵／轻装</td><td>增援算子 + 战力／机动系数</td></tr>
+            <tr><td>阵营强度</td><td>−30%～+30%，步进 5%</td><td>交战战力系数，对 AI 同样生效</td></tr>
+            <tr><td>对局模式</td><td>玩家执解／执国／AI 互打／双人</td><td>决定双方由谁操作</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 战斗结算 ===================== -->
+<div class="modal battle-lite" id="modalCombat" hidden>
+  <div class="modal-box battle">
+    <div class="modal-head">
+      <h2 id="btTitle">战斗结算<span class="bt-ai" id="btAiTag" hidden>AI 行动</span></h2>
+      <button class="close" id="btClose">×</button>
+    </div>
+    <div class="battle-body">
+      <div class="battle-side atk">
+        <div class="bs-label">攻击方</div>
+        <div class="bs-name" id="btAtk">—</div>
+        <div class="bs-str" id="btAtkStr">0</div>
+      </div>
+      <div class="battle-mid">
+        <div class="odds-row"><span class="odds" id="btOdds">1:1</span><span class="odds-arrow">→</span><span class="dice" id="btDice">–</span></div>
+        <div class="mods" id="btMods"></div>
+      </div>
+      <div class="battle-side def">
+        <div class="bs-label">防守方</div>
+        <div class="bs-name" id="btDef">—</div>
+        <div class="bs-str" id="btDefStr">0</div>
+      </div>
+    </div>
+    <div class="bt-stamp" id="btStamp">—</div>
+    <div class="battle-result" id="btResult">—</div>
+    <div class="bt-loss" id="btLoss"></div>
+    <div class="bt-autobar" id="btAutoBar" hidden><i></i></div>
+    <button class="primary wide" id="btConfirm">确认</button>
+  </div>
+</div>
+
+<!-- ===================== 剧本简报 ===================== -->
+<div class="modal" id="modalBrief" hidden>
+  <div class="modal-box brief">
+    <div class="modal-head">
+      <h2 id="briefTitle">剧本简报</h2>
+      <button class="close" data-close="modalBrief">×</button>
+    </div>
+    <div id="briefBody" class="brief-body"></div>
+    <div class="brief-actions">
+      <button class="primary" id="btnBriefStart">开始推演</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js?v=1.4.0-202612012137"></script>
+</body>
+</html>
